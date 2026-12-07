@@ -1,23 +1,49 @@
 <!doctype html>
 <html lang="es-CL">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TI3062-20 · Gestión del proyecto</title>
-<link rel="stylesheet" href="./assets/gestion.css">
-</head>
-<body>
-<div class="shell">
-<aside class="sidebar"><div class="brand"><div class="brand-mark" aria-hidden="true">20</div><div><strong>Gestión Cloud</strong><small>TI3062 · Lista 20</small></div></div><nav id="nav" class="nav" aria-label="Módulos"></nav><div class="side-footer" id="storage-label">Guardado local en el navegador</div></aside>
-<div>
-<header class="top"><div class="crumb" id="crumb">Proyecto / Resumen</div><div class="top-actions"><button class="btn" id="import-button">Importar JSON</button><button class="btn" id="export-button">Exportar JSON</button><button class="btn primary" data-go="report">Informe PDF</button><input type="file" accept=".json,application/json" id="import-file" hidden></div></header>
-<main class="content" id="main" tabindex="-1"><p>Cargando proyecto…</p></main>
-</div>
-</div>
-<dialog id="editor" aria-labelledby="editor-title"></dialog>
-<div id="toast" class="toast" role="status" hidden></div>
-<div id="print-view" class="print-only"></div>
-<script src="./assets/vendor/sweetalert2.all.min.js"></script>
-<script src="./assets/gestion.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TI3062-20 · Gestión del proyecto</title>
+    <link rel="stylesheet" href="./assets/gestion.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">20</div>
+          <div>
+            <strong>Gestión Cloud</strong><small>TI3062 · Lista 20</small>
+          </div>
+        </div>
+        <nav id="nav" class="nav" aria-label="Módulos"></nav>
+        <div class="side-footer" id="storage-label">
+          Guardado local en el navegador
+        </div>
+      </aside>
+      <div>
+        <header class="top">
+          <div class="crumb" id="crumb">Proyecto / Resumen</div>
+          <div class="top-actions">
+            <button class="btn" id="import-button">Importar JSON</button
+            ><button class="btn" id="export-button">Exportar JSON</button
+            ><button class="btn primary" data-go="report">Informe PDF</button
+            ><input
+              type="file"
+              accept=".json,application/json"
+              id="import-file"
+              hidden
+            />
+          </div>
+        </header>
+        <main class="content" id="main" tabindex="-1">
+          <p>Cargando proyecto…</p>
+        </main>
+      </div>
+    </div>
+    <dialog id="editor" aria-labelledby="editor-title"></dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <div id="print-view" class="print-only"></div>
+    <script src="./assets/vendor/sweetalert2.all.min.js"></script>
+    <script src="./assets/gestion.js"></script>
+  </body>
 </html>

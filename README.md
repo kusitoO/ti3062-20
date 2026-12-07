@@ -1,38 +1,54 @@
-ti3062-20
-Evaluación 4 TI3062 — Inventario y trazabilidad de spools en una bodega minera simulada
+# Gestión del proyecto TI3062-20
 
-Inventario y trazabilidad de spools en minería
+**Autor:** Nicolas Tapia · Lista 20
+**Publicación:** [ti3062-20.pages.dev](https://ti3062-20.pages.dev/)
+**Caso:** inventario y trazabilidad de spools en una bodega minera simulada.
 
-Evaluación 4 · TI3062  
-Estudiante:Nicolas Tapia   
-Número de lista:20
+Este sitio registra la planificación, la comparación cloud, los controles NIST,
+la implementación, la topología, las pruebas, las evidencias y la evaluación
+final. La aplicación de inventario se ejecuta por separado en AWS Academy.
 
-Problemática
+## Uso
 
-En una bodega minera simulada, el personal de bodega necesita registrar los
-movimientos de piezas de tubería prearmadas, llamadas spools. El equipo de
-montaje necesita consultar dónde se registró cada pieza por última vez y
-cuándo se entregó a terreno.
+1. Abre la URL publicada. Al entrar por primera vez, se carga
+   [data/proyecto-20.json](data/proyecto-20.json).
+2. Edita un módulo y guarda. Los cambios se guardan localmente en IndexedDB
+   para ese navegador y URL. Exporta el JSON para conservar una copia o
+   trasladarla a otro equipo.
+3. **Importar JSON** restaura el proyecto completo, incluidas las capturas y el
+   mapa. Confirma el reemplazo cuando el sistema lo solicite.
+4. En **Informe PDF → Generar PDF**, selecciona **Guardar como PDF** en el
+   diálogo del navegador. El informe usa los datos guardados en la aplicación.
+5. Para la defensa, cambia un dato, guárdalo y genera de nuevo el PDF. Comprueba
+   que refleje el cambio.
 
-Componentes del proyecto
+## Desarrollo y publicación
 
-Aplicación de inventario en AWS Academy. Registra recepciones, traslados
-  y entregas. Permite buscar un spool por su código y ver su historial y su
-  última ubicación registrada. Usa datos ficticios.
-Sistema de gestión en Cloudflare Pages. Registra la planificación,
-  los requerimientos, los controles de seguridad y las evidencias. Genera
-  el PDF de la evaluación a partir de los datos registrados.
+Puedes probar el sitio servido por HTTP desde la raíz del repositorio:
 
-Publicación y uso
+```sh
+node scripts/build.mjs
+python -m http.server 8080 --directory dist
+```
 
-Pendiente de despliegue. En esta sección se agregarán la URL publicada
-del sistema de gestión y las instrucciones de uso.
+Abre [http://localhost:8080](http://localhost:8080). En Cloudflare Pages usa la
+rama `main`, comando `node scripts/build.mjs` y salida `dist`. El sitio
+también funciona con un despliegue estático de la raíz del repositorio.
 
+La revisión pública registra P2 como parcial. P9 tiene restauración verificada
+y deja pendiente comprobar la ejecución diaria de cron. Los costos se
+describen como estimaciones previas y se deben recalcular si cambian los
+supuestos.
 
-## Publicación y uso
+## Créditos
 
-**Sistema de gestión:** [ti3062-20.pages.dev](https://ti3062-20.pages.dev/)
+La estructura de los módulos y el editor de topología se adaptaron del
+prototipo compartido como referencia de la asignatura. El diseño y los datos
+de esta versión corresponden al proyecto de lista 20. La ilustración original
+combina koi, olas y crisantemos en una composición inspirada en el irezumi.
 
-Abre el enlace para consultar la problemática, los actores y los
-requerimientos del proyecto. Los datos iniciales se cargan desde
-`data/proyecto-20.json`.
+SweetAlert2 se distribuye con su [licencia MIT](assets/vendor/sweetalert2-LICENSE).
+
+La portada se generó con la herramienta de imágenes integrada. Prompt:
+
+> Wide landscape editorial website masthead illustration, an original traditional Japanese irezumi tattoo flash inspired by woodblock print aesthetics. Horizontal 3:1 intended crop. On the right half a large elegant dark ink koi arcs upward amongst dramatic curling ocean waves and a few vermilion chrysanthemum petals; tiny warm vermilion sun disk behind. Left half mostly open warm ivory washi paper with sparse soft ink waves along the lower edge, ample quiet space to overlay dark typography separately. Ink black, vermilion, aged cream, subtle slate blue. Strong sumi outlines, grainy flat hand-drawn woodblock texture, elegant modern editorial composition. Full bleed, no frame, no borders, no text, no kanji, no symbols, no logos, no actual human skin.
