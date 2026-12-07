@@ -57,7 +57,11 @@ const baseTests = [
  ['P1','Acceso a la aplicación desde Internet','Comprobar el acceso y las operaciones del caso.','La aplicación carga por HTTP/HTTPS, inserta y lista los datos.'],
  ['P2','Acceso exterior a la base de datos','Verificar el aislamiento de la instancia privada.','La base de datos carece de IP pública y no es accesible desde el exterior.'],
  ['P3','Conexión web a la base de datos','Verificar el acceso con el usuario exclusivo de la aplicación.','La conexión con el usuario de aplicación funciona desde web-NN.'],
- ['P4','Salida a Internet de la base de datos','Verificar el aislamiento de salida de bd-NN.','La prueba de salida a Internet falla.']
+ ['P4','Salida a Internet de la base de datos','Verificar el aislamiento de salida de bd-NN.','La prueba de salida a Internet falla.'],
+ ['P5','Acceso SSH de root y por contraseña','Confirmar el endurecimiento de SSH.','Los dos intentos son rechazados.'],
+ ['P6','Administración con MFA','Comprobar que se exige el segundo factor.','La llave sola no permite entrar.'],
+ ['P7','Privilegios de sudo','Probar un comando autorizado y otro fuera del rol.','El comando no autorizado se deniega y se registra.'],
+ ['P8','Volumen LUKS cerrado','Comprobar el resultado de cerrar el volumen.','El dispositivo descifrado desaparece.']
 ];
 const forms = {meta:metaFields,case:caseFields,cloud:cloudFields,build:buildFields};
 const lists = Object.keys(schemas);
@@ -144,12 +148,12 @@ function dashboard(){
   ['Pruebas aprobadas',passed,failed+' fallidas · '+(tests.length-passed-failed)+' pendientes','validation'],
   ['Riesgos residuales',risks.length,risks.filter(row=>row.level==='Alto').length+' de nivel alto','closing']
  ].map(([text,value,detail,dest])=>'<button class="stat" data-go="'+dest+'"><span>'+text+'</span><strong>'+value+'</strong><small>'+detail+'</small></button>').join('');
- return '<section class="hero"><div><div class="eyebrow">TI3062 · Evaluación 4'+(project.meta.nn?' · Lista '+safe(project.meta.nn):'')+'</div><h1>'+safe(getName())+'</h1><p>Planifica el proyecto, documenta la implementación y genera tu informe técnico.</p><button class="btn" data-go="'+(project.meta.name?'plan':'project')+'">'+(project.meta.name?'Abrir planificación':'Completar datos del proyecto')+'</button></div><div class="ring" style="--pct:'+value+'%"><div><strong>'+value+'%</strong><small>Avance</small></div></div></section>'+
+ return '<section class="hero"><div><div class="eyebrow">TI3062 · Evaluación 4'+(project.meta.nn?' · Lista '+safe(project.meta.nn):'')+'</div><h1>'+safe(getName())+'</h1><p>Planificación, seguridad y evidencias del laboratorio AWS Academy.</p><button class="btn primary" data-go="'+(project.meta.name?'plan':'project')+'">'+(project.meta.name?'Abrir planificación':'Completar datos del proyecto')+'</button></div><div class="ring" style="--pct:'+value+'%"><div><strong>'+value+'%</strong><small>Avance</small></div></div></section>'+
  '<div class="stats">'+stats+'</div><div class="grid"><section class="card"><h2>Estado de las tareas</h2>'+states.map(state=>{
   const count=tasks.filter(row=>row.state===state).length;
   return '<div class="status-line"><span>'+state+'</span><div class="bar" aria-hidden="true"><span style="width:'+(tasks.length?100*count/tasks.length:0)+'%"></span></div><strong>'+count+'</strong></div>';
  }).join('')+'<button class="btn small" data-go="plan">Ver cronograma</button></section>'+
- '<section class="card"><h2>Cobertura de la pauta</h2>'+check('Hitos',milestones.length,3)+check('Tareas',tasks.length,10)+check('Características clave',features.length,3)+check('Requerimientos funcionales',requirements.filter(row=>row.code.startsWith('RF-')).length,4)+check('Requerimientos no funcionales',requirements.filter(row=>row.code.startsWith('RNF-')).length,4)+check('Proveedores cloud',providers.length,2)+check('Controles NIST registrados',controls.length,3)+check('Pruebas obligatorias documentadas',verified,4)+check('Dimensiones CIA evaluadas',cia.length,3)+check('Ámbitos de Gobierno TI evaluados',governance.length,5)+check('Riesgos residuales',risks.length,3)+check('Acciones de mejora',improvements.length,3)+'</section></div>';
+ '<section class="card"><h2>Cobertura de la pauta</h2>'+check('Hitos',milestones.length,3)+check('Tareas',tasks.length,10)+check('Características clave',features.length,3)+check('Requerimientos funcionales',requirements.filter(row=>row.code.startsWith('RF-')).length,4)+check('Requerimientos no funcionales',requirements.filter(row=>row.code.startsWith('RNF-')).length,4)+check('Proveedores cloud',providers.length,2)+check('Controles NIST registrados',controls.length,3)+check('Pruebas obligatorias documentadas',verified,baseTests.length)+check('Dimensiones CIA evaluadas',cia.length,3)+check('Ámbitos de Gobierno TI evaluados',governance.length,5)+check('Riesgos residuales',risks.length,3)+check('Acciones de mejora',improvements.length,3)+'</section></div>';
 }
 function fieldHtml(spec,row,key){
  const {key:name,label:text,type,required:must}=spec;
@@ -411,7 +415,12 @@ function fromJSON(input){
    checkRow(key,row,output);
   }
  }
- if(!baseTests.every(([code])=>output.tests.some(row=>row.code===code))) throw new Error('El JSON debe incluir las pruebas P1 a P4.');
+ for (const row of initial().tests) {
+  if(!output.tests.some(item=>item.code===row.code)){
+   if(output.tests.some(item=>item.id===row.id)) throw new Error('Un identificador impide completar las pruebas obligatorias.');
+   output.tests.push(row);
+  }
+ }
  return output;
 }
 function referenceTo(key,value){
@@ -532,7 +541,7 @@ $('import-file').addEventListener('change',event=>{
   const next=fromJSON(decoded);
   const hasData=mapState().nodes.length||Object.keys(project.meta).length||Object.keys(project.case).length||
    Object.keys(project.cloud).length||Object.keys(project.build).length||
-   lists.some(key=>key==='tests'?project.tests.length!==4||project.tests.some(row=>row.command||row.actual||row.control||row.evidence||
+   lists.some(key=>key==='tests'?project.tests.length!==baseTests.length||project.tests.some(row=>row.command||row.actual||row.control||row.evidence||
     !baseTests.some(([code,title,objective,expected])=>row.code===code&&row.title===title&&row.objective===objective&&row.expected===expected)):project[key].length);
   if(hasData&&!confirm('La importación reemplazará el proyecto abierto. ¿Continuar?')) return;
   await commit(next);

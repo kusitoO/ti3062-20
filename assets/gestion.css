@@ -9,3 +9,235 @@
 .map-stage{border:1px solid #d3e2e5;background:#f7fafb;border-radius:11px;overflow:hidden;align-self:start}.map-status,.map-summary{padding:7px 11px;font-size:.82rem;color:var(--muted);margin:0}.map-status{border-bottom:1px solid #e1eaeb}.map-summary{border-top:1px solid #e1eaeb}.map-scroll{overflow:auto}.map-scroll .topology-svg{min-width:690px}.map-node text,.map-node rect{user-select:none}.map-link-form{display:flex;align-items:end;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.map-link-form .field{flex:1 1 230px}.map-link-list{margin-top:12px}.report-paper .map-report{margin:8px 0 16px}
 @media(max-width:1120px){.map-workspace{grid-template-columns:1fr}.map-palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}.map-palette h2{grid-column:1/-1}}
 @media(max-width:680px){.map-palette{grid-template-columns:repeat(2,minmax(0,1fr))}.map-card{padding:12px}}
+
+:root {
+  --nav: #202827;
+  --nav2: #2c3836;
+  --ink: #231e19;
+  --muted: #66564a;
+  --line: #dac9b2;
+  --bg: #f4eddf;
+  --paper: #fffaf0;
+  --accent: #b13c29;
+  --green: #275553;
+  --red: #a63222;
+  --shadow: 0 8px 22px #463a2d0a;
+  --display: Georgia, "Times New Roman", serif;
+}
+body {
+  background: linear-gradient(125deg, #fff9eb 0%, var(--bg) 62%, #eddfc9 100%);
+}
+button:focus-visible, a:focus-visible {
+  outline-color: #9e3c2c;
+}
+.sidebar {
+  border-right: 1px solid #151d1c;
+  background:
+    radial-gradient(ellipse at 0% 90%, #46615c26 0%, transparent 58%),
+    var(--nav);
+}
+.brand {
+  gap: 12px;
+  padding-bottom: 25px;
+}
+.brand-mark {
+  background: #b13c29;
+  border: 1px solid #db7e64;
+  border-radius: 5px;
+  color: #fff6e8;
+  font: 700 1.13rem var(--display);
+}
+.brand strong {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.brand small, .side-footer {
+  color: #ccd7d1;
+}
+.nav button {
+  color: #e6eae3;
+  border: 1px solid transparent;
+  border-radius: 5px;
+}
+.nav button:hover {
+  background: #ffffff10;
+}
+.nav button[aria-current] {
+  background: #fff1d91a;
+  color: #fff0d7;
+  border-color: #e9ba9140;
+  border-left: 3px solid #ef8a6c;
+}
+.nav button[aria-current] span {
+  color: #ffc295;
+}
+.side-footer {
+  border-top: 1px solid #ffffff26;
+  margin-top: auto;
+}
+.top {
+  background: #fffaf3;
+}
+.content {
+  padding-top: 30px;
+}
+.hero {
+  isolation: isolate;
+  position: relative;
+  min-height: 330px;
+  display: block;
+  background: #e5c89e url("./portada-irezumi.webp") right center / cover no-repeat;
+  border: 1px solid #aa7d56;
+  border-radius: 11px;
+  color: #281d16;
+  padding: clamp(26px, 4vw, 54px);
+}
+.hero::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: linear-gradient(90deg, #fff1d8f7 2%, #fff0d3e6 29%, #ffe9c270 51%, transparent 69%);
+}
+.hero > div:first-child {
+  max-width: min(64%, 600px);
+}
+.hero h1, .heading h1 {
+  font-family: var(--display);
+  letter-spacing: -.04em;
+}
+.hero h1 {
+  font-size: clamp(2.25rem, 4.65vw, 4.5rem);
+  line-height: .99;
+  margin: 11px 0 17px;
+}
+.hero p, .hero .eyebrow {
+  color: #553426;
+}
+.hero .eyebrow {
+  font-size: .73rem;
+}
+.btn {
+  border-radius: 6px;
+  background: #fffdf7;
+  transition: background-color .17s, border-color .17s, box-shadow .17s;
+}
+.btn:hover {
+  background: #f1e5d1;
+}
+.btn.primary, .hero .btn.primary {
+  background: #9d3425;
+  color: #fff8ec;
+  border-color: #9d3425;
+}
+.btn.primary:hover, .hero .btn.primary:hover {
+  background: #7f291e;
+  border-color: #7f291e;
+}
+.ring {
+  position: absolute;
+  right: clamp(15px, 2.8vw, 35px);
+  bottom: 21px;
+  height: 95px;
+  width: 95px;
+  background: conic-gradient(#f19c72 var(--pct), #2d3933 0);
+  box-shadow: 0 0 0 3px #fff1d9ad, 0 4px 14px #281d1644;
+}
+.ring > div {
+  color: #fff7e8;
+  background: #252e2a;
+}
+.ring small {
+  color: #f1ddbf;
+}
+.stat, .card {
+  border-radius: 9px;
+}
+.stat {
+  position: relative;
+  overflow: hidden;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.stat::before {
+  position: absolute;
+  content: "";
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--accent);
+}
+.stat:nth-child(even)::before {
+  background: var(--green);
+}
+.stat:hover {
+  transform: translateY(-2px);
+  border-color: #b08c69;
+  box-shadow: 0 10px 24px #463a2d1c;
+}
+.stat strong {
+  font: 700 2.05rem/1.1 var(--display);
+  padding-block: 5px;
+}
+.card h2 {
+  font: 700 1.32rem/1.2 var(--display);
+}
+.bar span {
+  background: #376b62;
+  animation: bar-entry .48s ease-out both;
+  transform-origin: left;
+}
+.check-row, .record {
+  border-color: #e6d9c5;
+}
+th {
+  background: #f1e5d1;
+}
+.notice, .catalog-field {
+  background: #f2e9d8;
+  border-color: #d8c3a9;
+  color: var(--ink);
+}
+.map-stage {
+  border-color: var(--line);
+}
+.map-tool:hover {
+  background: #f4e8d6;
+  border-color: #b08c69;
+}
+.toast {
+  background: #273533;
+}
+.content > :not(.hero) {
+  animation: module-entry .24s ease-out both;
+}
+@keyframes module-entry {
+  from { opacity: .45; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bar-entry {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (max-width: 680px) {
+  .side-footer { display: none; }
+  .hero { min-height: 326px; background-position: 61% center; padding: 26px 20px; }
+  .hero::before { background: linear-gradient(90deg, #fff0d6f5, #fff0d6d9 53%, #fff0d629); }
+  .hero > div:first-child { max-width: 84%; }
+  .hero h1 { font-size: clamp(2rem, 8vw, 3rem); }
+  .ring { width: 68px; height: 68px; bottom: 12px; right: 12px; padding: 6px; }
+  .ring small { font-size: .64rem; }
+  .top { padding-top: 9px; }
+  .content { padding-top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media print {
+  body { background: #fff; }
+  .report-paper h2 { border-color: #9d3425; }
+}
