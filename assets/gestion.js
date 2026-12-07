@@ -41,12 +41,12 @@ const schemas = {
  milestones:{title:'Hitos',item:'hito',fields:[field('title','Nombre','text',required),field('date','Fecha objetivo','date',required),long('goal','Objetivo o entregable')]},
  tasks:{title:'Tareas',item:'tarea',fields:[field('title','Nombre','text',required),ref('milestone','Hito','milestones',required),field('owner','Responsable','text',required),pick('role','Rol',roles,required),field('start','Fecha de inicio','date',required),field('end','Fecha de término','date',required),ref('dependency','Tarea anterior','tasks'),pick('state','Estado',states,required),long('notes','Observaciones')]},
  features:{title:'Características clave',item:'característica',fields:[field('title','Nombre','text',required),long('description','Descripción e impacto en el diseño',required)]},
- requirements:{title:'Requerimientos',item:'requerimiento',fields:[field('code','Identificador RF-XX o RNF-XX','text',required),field('title','Nombre','text',required),pick('scope','Área',['Funcionalidad','Seguridad','Disponibilidad','Rendimiento','Otra'],required),long('description','Descripción y criterio de aceptación',required)]},
+ requirements:{title:'Requerimientos',item:'requerimiento',fields:[field('code','Identificador RF-XX o RNF-XX','text',required),field('title','Nombre','text',required),pick('scope','Área',['Funcionalidad','Seguridad','Disponibilidad','Rendimiento','Otra'],required),long('description','Descripción y criterio de aceptación',required),field('state','Estado'),long('notes','Observaciones')]},
  providers:{title:'Proveedores cloud',item:'proveedor',fields:[field('title','Proveedor','text',required),field('service','Servicios equivalentes','text',required),field('cost','Costo mensual (monto y moneda)','text',required),field('source','URL de la calculadora oficial','url',required),long('security','Seguridad',required),long('availability','Disponibilidad',required),long('benefits','Beneficios',required),long('limits','Limitaciones',required),long('risks','Riesgos',required)]},
  controls:{title:'Controles NIST SP 800-53 Rev. 5',item:'control',fields:[field('code','Código NIST','text',required),field('title','Nombre','text',required),pick('layer','Capa',['Identidad','Red','Aplicación','Proveedor'],required),field('component','Componente y punto de aplicación','text',required),ref('requirement','Requerimiento','requirements',required),pick('state','Estado',['Planificado','Implementado','Validado'],required),long('risk','Riesgo mitigado',required),long('reason','Justificación e impacto',required)]},
  log:{title:'Bitácora de implementación',item:'configuración',fields:[field('title','Configuración','text',required),field('date','Fecha','date',required),field('owner','Responsable','text',required),pick('category','Categoría',categories,required),field('component','Componente o instancia','text',required),ref('task','Tarea','tasks'),ref('control','Control NIST','controls'),ref('evidence','Evidencia','evidence'),long('command','Comando o ruta del archivo aplicado',required),long('reason','Justificación',required)]},
  evidence:{title:'Evidencias',item:'evidencia',fields:[field('title','Título','text',required),ref('task','Tarea','tasks'),ref('control','Control NIST','controls'),long('description','Descripción',required),field('image','Captura','image',required)]},
- tests:{title:'Pruebas técnicas',item:'prueba',fields:[field('code','ID (ejemplo P9)','text',required),field('title','Nombre de la prueba','text',required),long('objective','Objetivo',required),long('expected','Resultado esperado',required),long('command','Comando o pasos ejecutados'),long('actual','Resultado obtenido'),pick('state','Estado',['Pendiente','Aprobada','Fallida'],required),ref('control','Control NIST','controls'),ref('evidence','Evidencia','evidence')]},
+ tests:{title:'Pruebas técnicas',item:'prueba',fields:[field('code','ID (ejemplo P9)','text',required),field('title','Nombre de la prueba','text',required),field('date','Fecha de ejecución','date'),field('host','Servidor o entorno'),long('objective','Objetivo',required),long('expected','Resultado esperado',required),long('command','Comando o pasos ejecutados'),long('actual','Resultado obtenido'),pick('state','Estado',['Pendiente','Parcial','Aprobada','Fallida'],required),ref('control','Control NIST','controls'),ref('evidence','Evidencia','evidence'),long('evidenceNote','Referencia o evidencia adicional')]},
  findings:{title:'Hallazgos',item:'hallazgo',fields:[field('title','Nombre','text',required),pick('class','Clasificación',['Falla','Desviación','Comportamiento esperado','Riesgo'],required),ref('test','Prueba','tests'),ref('requirement','Requerimiento','requirements',required),ref('control','Control NIST','controls',required),long('description','Descripción e impacto',required),long('correction','Corrección o mejora',required)]},
  cia:{title:'Confidencialidad, integridad y disponibilidad',item:'evaluación CIA',fields:[pick('title','Dimensión',dimensions,required),ref('control','Control NIST','controls',required),long('description','Protección, verificación e impacto operativo',required)]},
  risks:{title:'Riesgos residuales',item:'riesgo',fields:[field('title','Riesgo','text',required),pick('level','Nivel',['Bajo','Medio','Alto'],required),long('impact','Impacto operativo y en continuidad',required),long('response','Respuesta o seguimiento')]},
@@ -176,7 +176,7 @@ function rowSummary(key,row){
   milestones:()=>[asDate(row.date),row.goal],tasks:()=>[row.role,row.owner,asDate(row.start)+' – '+asDate(row.end),refLabel('milestones',row.milestone)],
   features:()=>[row.description],requirements:()=>[row.scope,row.description],providers:()=>[row.service,row.cost],
   controls:()=>[row.layer,row.component,refLabel('requirements',row.requirement)],log:()=>[asDate(row.date),row.category,row.component,row.owner],
-  evidence:()=>[row.description,refLabel('tasks',row.task),refLabel('controls',row.control)],tests:()=>[row.expected],
+  evidence:()=>[row.description,refLabel('tasks',row.task),refLabel('controls',row.control)],tests:()=>[row.date&&asDate(row.date),row.host,row.actual||row.expected],
   findings:()=>[row.class,row.description],cia:()=>[refLabel('controls',row.control),row.description],risks:()=>[row.impact],
   governance:()=>[row.description],improvements:()=>[refLabel('controls',row.control),row.reason]
  };
@@ -318,7 +318,7 @@ function checkRow(key,row,data){
  const duplicates=(property)=>data[key].some(item=>item.id!==row.id&&item[property]===row[property]);
  if(key==='requirements'&&(!/^(RF|RNF)-[0-9]{2,}$/.test(row.code)||duplicates('code'))) throw new Error('Usa un identificador único RF-XX o RNF-XX.');
  if(key==='tests'&&(!/^P[1-9][0-9]*$/.test(row.code)||duplicates('code'))) throw new Error('Usa un ID de prueba único, como P9.');
- if(key==='tests'&&row.state!=='Pendiente'&&(!row.command||!row.actual||!row.control||!row.evidence)) throw new Error('Para registrar un resultado, agrega el comando, el resultado obtenido, el control y la evidencia.');
+ if(key==='tests'&&['Aprobada','Fallida'].includes(row.state)&&(!row.command||!row.actual||!row.control||!row.evidence)) throw new Error('Para registrar un resultado, agrega el comando, el resultado obtenido, el control y la evidencia.');
  if(key==='controls'&&duplicates('code')) throw new Error('Ese código NIST ya está registrado.');
  if(['cia','governance'].includes(key)&&duplicates('title')) throw new Error('Ese ámbito ya está registrado.');
  if(key==='tasks'){
@@ -338,7 +338,37 @@ function validDate(value){
  const day=new Date(value+'T00:00:00Z');
  return Number.isFinite(day.getTime())&&day.toISOString().slice(0,10)===value;
 }
+function migrateProject(input) {
+ const migrated = initial();
+ const { proyecto, problematica } = input;
+ migrated.meta = {
+  name: proyecto.titulo, student: proyecto.estudiante, nn: String(proyecto.numeroLista),
+ };
+ migrated.case = {
+  context: problematica.contexto,
+  actors: Array.isArray(problematica.actores) ? problematica.actores.join(', ') : problematica.actores,
+  processes: problematica.procesoAfectado,
+ };
+ migrated.requirements = input.requerimientos.map(row => ({
+  id: row.id, code: row.id, title: row.id,
+  scope: row.id?.startsWith('RNF-') ? 'Otra' : 'Funcionalidad',
+  description: row.descripcion, state: row.estado, notes: row.observacion,
+ }));
+ for (const row of input.pruebas || []) {
+  const test = {
+   id: row.id, code: row.id, title: row.titulo, date: row.fecha, host: row.servidor,
+   objective: row.titulo, expected: row.esperado, command: row.procedimiento, actual: row.observado,
+   state: 'Parcial',
+   evidenceNote: [row.evidencia, row.controles?.join(', ')].filter(Boolean).join(' · '),
+  };
+  const position = migrated.tests.findIndex(item => item.code === test.code);
+  if (position === -1) migrated.tests.push(test);
+  else migrated.tests[position] = test;
+ }
+ return migrated;
+}
 function fromJSON(input){
+ if(input?.proyecto&&input?.problematica&&Array.isArray(input.requerimientos)) return fromJSON(migrateProject(input));
  if(!input||input.version!==1) throw new Error('Selecciona un archivo JSON exportado desde este sistema.');
  const output={version:1,topology:checkedMap(input.topology)};
  function clean(row,fields,enforceRequired){
@@ -854,10 +884,20 @@ document.addEventListener('submit',event=>{
 (async()=>{
  try{
   db=await openDatabase();
-  project=(await storedProject())||project;
+  const saved=await storedProject();
+  if(saved) project=fromJSON(saved);
  }catch{
   db=null;
   $('storage-label').textContent='Almacenamiento no disponible. Exporta el JSON antes de cerrar.';
+ }
+ if(!project.meta.name){
+  try{
+   const response=await fetch('./data/proyecto-20.json');
+   if(!response.ok) throw new Error('No se pudo leer el archivo inicial.');
+   project=fromJSON(await response.json());
+  }catch{
+   notify('No se pudieron cargar los datos iniciales. Puedes importar el JSON del proyecto.');
+  }
  }
  ready=true;
  render();
