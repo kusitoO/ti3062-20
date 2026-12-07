@@ -38,6 +38,14 @@
     }
 
     li + li { margin-top: .75rem; }
+    .prueba {
+      padding: 1rem 0;
+      border-top: 1px solid #d5dfe6;
+    }
+    .prueba h3, .prueba p { margin: 0 0 .5rem; }
+    .prueba dl { margin: 0; }
+    .prueba dt { font-weight: 700; }
+    .prueba dd { margin: 0 0 .4rem; }
   </style>
 </head>
 <body>
@@ -64,10 +72,50 @@
         <h2>Requerimientos</h2>
         <ul id="requerimientos"></ul>
       </section>
+
+      <section id="pruebas" hidden aria-labelledby="titulo-pruebas">
+        <h2 id="titulo-pruebas">Pruebas y evidencias de AWS</h2>
+        <div id="lista-pruebas"></div>
+      </section>
     </div>
   </main>
 
   <script>
+    function mostrarPruebas(pruebas) {
+      if (!pruebas.length) return;
+
+      const lista = document.querySelector("#lista-pruebas");
+      for (const prueba of pruebas) {
+        const articulo = document.createElement("article");
+        articulo.className = "prueba";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = `${prueba.id} · ${prueba.titulo}`;
+        const resumen = document.createElement("p");
+        resumen.textContent = `${prueba.estado} · ${prueba.fecha} · ${prueba.servidor}`;
+
+        const detalles = document.createElement("dl");
+        const campos = [
+          ["Procedimiento", prueba.procedimiento],
+          ["Resultado esperado", prueba.esperado],
+          ["Resultado observado", prueba.observado],
+          ["Evidencia", prueba.evidencia],
+          ["Controles NIST SP 800-53", prueba.controles.join(", ")],
+        ];
+        for (const [nombre, valor] of campos) {
+          const etiqueta = document.createElement("dt");
+          const dato = document.createElement("dd");
+          etiqueta.textContent = nombre;
+          dato.textContent = valor;
+          detalles.append(etiqueta, dato);
+        }
+
+        articulo.append(titulo, resumen, detalles);
+        lista.append(articulo);
+      }
+      document.querySelector("#pruebas").hidden = false;
+    }
+
     async function cargarProyecto() {
       const estado = document.querySelector("#estado");
 
@@ -77,7 +125,7 @@
           throw new Error(`HTTP ${respuesta.status}`);
         }
 
-        const { proyecto, problematica, requerimientos } = await respuesta.json();
+        const { proyecto, problematica, requerimientos, pruebas = [] } = await respuesta.json();
 
         document.querySelector("#titulo").textContent = proyecto.titulo;
         document.querySelector("#identificacion").textContent =
@@ -92,9 +140,15 @@
           const elemento = document.createElement("li");
           elemento.textContent =
             `${requisito.id} — ${requisito.descripcion} (${requisito.estado})`;
+          if (requisito.observacion) {
+            const observacion = document.createElement("div");
+            observacion.textContent = requisito.observacion;
+            elemento.append(observacion);
+          }
           lista.append(elemento);
         }
 
+        mostrarPruebas(pruebas);
         document.querySelector("#resumen").hidden = false;
         estado.hidden = true;
       } catch (error) {
