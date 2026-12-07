@@ -7,19 +7,155 @@
   },
   "problematica": {
     "contexto": "En una bodega minera simulada, registrar los movimientos de spools en planillas dispersas dificulta saber dónde quedó cada pieza y cuándo se entregó a terreno.",
-    "actores": ["Personal de bodega", "Equipo de montaje"],
+    "actores": [
+      "Personal de bodega",
+      "Equipo de montaje"
+    ],
     "procesoAfectado": "Recepción, traslado y entrega de spools"
   },
   "requerimientos": [
     {
       "id": "RF-01",
       "descripcion": "Registrar la recepción, el traslado o la entrega de un spool.",
-      "estado": "pendiente"
+      "estado": "en verificación",
+      "observacion": "Se registró un traslado de prueba. Falta evidencia específica de recepción y entrega."
     },
     {
       "id": "RF-02",
       "descripcion": "Consultar por código el historial de movimientos y la última ubicación registrada de un spool.",
-      "estado": "pendiente"
+      "estado": "verificado",
+      "observacion": "La consulta de SP-003 mostró su historial y la ubicación registrada en Ovalle."
+    }
+  ],
+  "pruebas": [
+    {
+      "id": "P1",
+      "titulo": "Inventario público y persistencia",
+      "fecha": "2026-12-07",
+      "servidor": "web-20",
+      "procedimiento": "Consultar el historial de SP-003 desde un cliente externo por HTTP y comprobar un movimiento previamente registrado.",
+      "observado": "HTTP 200 y el historial muestra el traslado de SP-003 a Ovalle, registrado el 3 de diciembre.",
+      "evidencia": "Respuesta HTTP de curl y captura del inventario en el navegador.",
+      "controles": [
+        "SA-11"
+      ],
+      "estado": "Verificada",
+      "esperado": "El sitio responde HTTP 200 y el historial muestra el traslado de SP-003."
+    },
+    {
+      "id": "P2",
+      "titulo": "Aislamiento exterior de PostgreSQL",
+      "fecha": "2026-12-07",
+      "servidor": "bd-20",
+      "procedimiento": "Revisar Redes en EC2 y la asociación de la subred privada. Documentar la prueba exterior según el criterio del docente.",
+      "observado": "EC2 muestra que bd-20 carece de IPv4 pública y pertenece a privada-20. Falta acordar con el docente la evidencia exterior solicitada.",
+      "evidencia": "Detalles de red de EC2 y asociación de la subred en VPC.",
+      "controles": [
+        "SC-7"
+      ],
+      "estado": "Parcial",
+      "esperado": "La base carece de IP pública y la prueba exterior satisface el criterio de la pauta."
+    },
+    {
+      "id": "P3",
+      "titulo": "Conexión cifrada a PostgreSQL",
+      "fecha": "2026-12-07",
+      "servidor": "web-20 → bd-20",
+      "procedimiento": "Ejecutar una consulta SQL de solo lectura desde web-20 con el rol del inventario y verificar la propia sesión en pg_stat_ssl.",
+      "observado": "Base ti3062_20, rol inventario_app20, origen 10.20.1.74 y TLS 1.3 activo.",
+      "evidencia": "Salida de la consulta con base, rol, origen y versión TLS.",
+      "controles": [
+        "SC-8"
+      ],
+      "estado": "Verificada",
+      "esperado": "Coinciden la base, el rol y la IP del servidor web, con TLS activo."
+    },
+    {
+      "id": "P4",
+      "titulo": "Salida directa a Internet desde la subred privada",
+      "fecha": "2026-12-07",
+      "servidor": "bd-20",
+      "procedimiento": "Probar HTTPS directo sin proxy y revisar la tabla de rutas de la subred de bd-20.",
+      "observado": "curl devolvió código 28 al conectar a www.iana.org:443. La subred privada tiene una sola ruta local 10.20.0.0/16 y carece de ruta por defecto.",
+      "evidencia": "Salida del timeout, rutas y asociación de privada-20 en AWS.",
+      "controles": [
+        "SC-7"
+      ],
+      "estado": "Verificada",
+      "esperado": "El intento HTTPS expira y la subred privada carece de ruta de salida a Internet."
+    },
+    {
+      "id": "P5",
+      "titulo": "SSH sin acceso root ni autenticación por contraseña",
+      "fecha": "2026-12-03",
+      "servidor": "web-20 y bd-20",
+      "procedimiento": "Verificar sshd -T y probar el acceso de root con llave y de ubuntu solo con el método contraseña.",
+      "observado": "Ambos servidores muestran PermitRootLogin no y PasswordAuthentication no. Rechazaron los intentos y ofrecieron llave pública.",
+      "evidencia": "Configuración efectiva y cuatro resultados de PowerShell.",
+      "controles": [
+        "IA-2",
+        "AC-6"
+      ],
+      "estado": "Verificada",
+      "esperado": "Ambos servidores rechazan el acceso directo de root y no ofrecen contraseña."
+    },
+    {
+      "id": "P6",
+      "titulo": "MFA de la cuenta administrativa",
+      "fecha": "2026-12-03",
+      "servidor": "web-20 y bd-20",
+      "procedimiento": "Entrar como admin20 con llave ED25519 y TOTP. Repetir ofreciendo solo llave pública.",
+      "observado": "El acceso se completó con ambos factores y fue rechazado sin TOTP en los dos servidores.",
+      "evidencia": "Resultados de acceso y rechazo sin códigos ni secretos.",
+      "controles": [
+        "IA-2"
+      ],
+      "estado": "Verificada",
+      "esperado": "Ambos servidores aceptan llave más TOTP y rechazan la llave sola."
+    },
+    {
+      "id": "P7",
+      "titulo": "Privilegios restringidos y auditoría",
+      "fecha": "2026-12-07",
+      "servidor": "web-20 y bd-20",
+      "procedimiento": "Como dev20, consultar el servicio autorizado e intentar sudo /usr/bin/id. Consultar USER_CMD y comprobar las consultas de audit20.",
+      "observado": "dev20 consultó Nginx y PostgreSQL en sus respectivos hosts. El intento de ejecutar id como root fue denegado. auditd registró res=success y res=failed. audit20 consultó auditd y UFW en ambos hosts.",
+      "evidencia": "Validación de sudoers, eventos USER_CMD y consultas de audit20.",
+      "controles": [
+        "AC-6",
+        "AU-12"
+      ],
+      "estado": "Verificada",
+      "esperado": "Se permite la consulta prevista, se deniega id como root y se registran ambos eventos."
+    },
+    {
+      "id": "P8",
+      "titulo": "Cierre y reapertura del volumen cifrado",
+      "fecha": "2026-12-07",
+      "servidor": "bd-20",
+      "procedimiento": "Identificar el EBS por su serie, desmontar /respaldos, cerrar LUKS y verificar su estado. Abrirlo y volver a montar.",
+      "observado": "Con el contenedor cerrado, el disco aparece como crypto_LUKS y no existe el dispositivo descifrado. Se reabrió y se montó en ext4 con rw.",
+      "evidencia": "Salida de lsblk, cryptsetup y findmnt.",
+      "controles": [
+        "SC-28"
+      ],
+      "estado": "Verificada",
+      "esperado": "El volumen cerrado no presenta dispositivo descifrado y vuelve a quedar montado después de abrirse."
+    },
+    {
+      "id": "P9",
+      "titulo": "Respaldo y restauración de PostgreSQL",
+      "fecha": "2026-12-03",
+      "servidor": "bd-20",
+      "procedimiento": "Crear un pg_dump en el volumen LUKS, restaurarlo en una base separada y consultar SP-003.",
+      "observado": "La restauración de prueba devolvió el traslado a Ovalle. La instantánea del volumen de respaldos llegó al 100 %. El 7 de diciembre se generó otro respaldo manual. Cron está configurado a las 02:15 UTC y su primera ejecución sigue pendiente de comprobar.",
+      "evidencia": "Salida del respaldo y la consulta restaurada, estado EBS y configuración de cron.",
+      "controles": [
+        "CP-9",
+        "CP-10"
+      ],
+      "estado": "Restauración verificada",
+      "esperado": "El archivo se restaura en otra base y conserva el movimiento de prueba."
     }
   ]
 }
