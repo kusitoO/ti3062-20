@@ -72,11 +72,24 @@ function initial(){
  return blank;
 }
 let project=initial(), current='dashboard', db, ready=false, toastTimeout;
-function notify(message){
+function notify(message, icon='success'){
+ if(window.Swal){
+  window.Swal.fire({toast:true, position:'bottom-end', icon, titleText:message,
+   showConfirmButton:false, timer:4200, timerProgressBar:true,
+   customClass:{popup:'aviso-gestion'}});
+  return;
+ }
  $('toast').textContent=message;
  $('toast').hidden=false;
  clearTimeout(toastTimeout);
  toastTimeout=setTimeout(()=>$('toast').hidden=true,5200);
+}
+async function confirmar(message, action){
+ if(!window.Swal) return window.confirm(message);
+ const result=await window.Swal.fire({titleText:message, icon:'warning', showCancelButton:true,
+  confirmButtonText:action, cancelButtonText:'Cancelar', focusCancel:true, reverseButtons:true,
+  confirmButtonColor:'#9d3425', cancelButtonColor:'#415855', customClass:{popup:'aviso-gestion'}});
+ return result.isConfirmed;
 }
 function openDatabase(){
  return new Promise((resolve,reject)=>{
@@ -450,7 +463,7 @@ let saving=false;
 async function perform(action){
  if(saving) return;
  saving=true;
- try{await action();}catch(error){notify(error?.message||'No se pudo guardar el proyecto.');}
+ try{await action();}catch(error){notify(error?.message||'No se pudo guardar el proyecto.', 'error');}
  finally{saving=false;}
 }
 document.addEventListener('submit',event=>{
@@ -492,7 +505,7 @@ document.addEventListener('click',event=>{
  if(!button||!ready) return;
  const {go,add,edit,delete:remove,id:recordId}=button.dataset;
  if(button.dataset.mapType||button.dataset.mapAction){
-  if(!saving) handleMapClick(button);
+  if(!saving) handleMapClick(button).catch(error=>notify(error.message, 'error'));
  }else if(go){
   mapDrag=null;
   current=go;
@@ -505,9 +518,10 @@ document.addEventListener('click',event=>{
  }else if(remove){
   const record=byId(remove,recordId);
   const reference=referenceTo(remove,recordId);
-  if(reference){notify('Quita primero el vínculo en '+reference+'.');return;}
-  if(record&&confirm('¿Eliminar «'+label(record)+'»?')){
+  if(reference){notify('Quita primero el vínculo en '+reference+'.', 'warning');return;}
+  if(record){
    perform(async()=>{
+    if(!await confirmar('¿Eliminar «'+label(record)+'»?', 'Eliminar')) return;
     await commit({...project,[remove]:project[remove].filter(row=>row.id!==recordId)});
     render();
     notify('Registro eliminado.');
@@ -519,6 +533,7 @@ document.addEventListener('click',event=>{
   $('import-file').click();
  }else if(button.id==='export-button'){
   exportProject();
+  notify('Archivo JSON preparado para descargar.');
  }else if(button.id==='print-button'){
   perform(async()=>{
    const printView=$('print-view');
@@ -543,7 +558,7 @@ $('import-file').addEventListener('change',event=>{
    Object.keys(project.cloud).length||Object.keys(project.build).length||
    lists.some(key=>key==='tests'?project.tests.length!==baseTests.length||project.tests.some(row=>row.command||row.actual||row.control||row.evidence||
     !baseTests.some(([code,title,objective,expected])=>row.code===code&&row.title===title&&row.objective===objective&&row.expected===expected)):project[key].length);
-  if(hasData&&!confirm('La importación reemplazará el proyecto abierto. ¿Continuar?')) return;
+  if(hasData&&!await confirmar('¿Reemplazar el proyecto abierto con el JSON importado?', 'Importar')) return;
   await commit(next);
   mapSelected='';
   mapConnecting=false;
@@ -759,13 +774,13 @@ function eventMapPoint(svg,event){
  point.x=event.clientX;point.y=event.clientY;
  return point.matrixTransform(svg.getScreenCTM().inverse());
 }
-function handleMapClick(button){
+async function handleMapClick(button){
  const action=button.dataset.mapAction;
  const topology=mapState();
  if(button.dataset.mapType){
   newMapNode(button.dataset.mapType);
  }else if(action==='template'){
-  if(topology.nodes.length&&!confirm('La plantilla sustituirá el mapa actual. ¿Continuar?')) return;
+  if(topology.nodes.length&&!await confirmar('¿Reemplazar el mapa actual con la plantilla?', 'Cargar plantilla')) return;
   mapConnecting=false;
   saveMap(templateMap(),'');
  }else if(action==='connect'){
@@ -773,7 +788,7 @@ function handleMapClick(button){
   redrawMap();
   document.querySelector('[data-map-action="connect"]')?.focus();
  }else if(action==='remove'){
-  if(!mapSelected||!confirm('¿Eliminar este componente del mapa y sus conexiones?')) return;
+  if(!mapSelected||!await confirmar('¿Eliminar el componente y sus conexiones?', 'Eliminar')) return;
   mapConnecting=false;
   saveMap({...topology,nodes:topology.nodes.filter(node=>node.id!==mapSelected),
    links:topology.links.filter(link=>link.from!==mapSelected&&link.to!==mapSelected)},'');
@@ -905,7 +920,7 @@ document.addEventListener('submit',event=>{
    if(!response.ok) throw new Error('No se pudo leer el archivo inicial.');
    project=fromJSON(await response.json());
   }catch{
-   notify('No se pudieron cargar los datos iniciales. Puedes importar el JSON del proyecto.');
+   notify('No se pudieron cargar los datos iniciales. Puedes importar el JSON del proyecto.', 'warning');
   }
  }
  ready=true;

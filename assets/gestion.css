@@ -241,3 +241,20 @@ th {
   body { background: #fff; }
   .report-paper h2 { border-color: #9d3425; }
 }
+
+.swal2-popup.aviso-gestion {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 12px 45px #251b1840;
+}
+.aviso-gestion .swal2-title {
+  font-family: var(--display);
+}
+.aviso-gestion .swal2-timer-progress-bar {
+  background: var(--accent);
+}
+@media print {
+  .swal2-container { display: none !important; }
+}
