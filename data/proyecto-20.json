@@ -1,161 +1,653 @@
 {
-  "proyecto": {
-    "titulo": "Inventario y trazabilidad de spools en minería",
-    "asignatura": "TI3062",
-    "numeroLista": "20",
-    "estudiante": "Nicolas Tapia"
+  "version": 1,
+  "meta": {
+    "name": "Inventario y trazabilidad de spools en minería",
+    "student": "Nicolas Tapia",
+    "nn": "20",
+    "site": "https://ti3062-20.pages.dev/",
+    "repo": "https://github.com/kusitoO/ti3062-20"
   },
-  "problematica": {
-    "contexto": "En una bodega minera simulada, registrar los movimientos de spools en planillas dispersas dificulta saber dónde quedó cada pieza y cuándo se entregó a terreno.",
-    "actores": [
-      "Personal de bodega",
-      "Equipo de montaje"
-    ],
-    "procesoAfectado": "Recepción, traslado y entrega de spools"
+  "case": {
+    "context": "En una bodega minera simulada, registrar los movimientos de spools en planillas dispersas dificulta saber dónde quedó cada pieza y cuándo se entregó a terreno.",
+    "actors": "Personal de bodega, Equipo de montaje",
+    "processes": "Recepción, traslado y entrega de spools",
+    "needs": "Registrar movimientos y consultar la ubicación más reciente de piezas ficticias con trazabilidad.",
+    "dependencies": "Nginx/PHP en web-20, PostgreSQL 16 en bd-20, conexión privada entre instancias y acceso al laboratorio.",
+    "limitations": "Una zona de disponibilidad. La IPv4 pública de EC2 puede cambiar al detener e iniciar la instancia. El acceso público al inventario se probó por HTTP."
   },
-  "requerimientos": [
+  "cloud": {
+    "provider": "AWS",
+    "justification": "AWS Academy permitió implementar la separación de subredes, seguridad por capas, PostgreSQL privado y el respaldo cifrado. La selección responde al aislamiento (RNF-01), al acceso seguro (RNF-02) y a la recuperación (RNF-03)."
+  },
+  "build": {
+    "topology": "VPC-20 (10.20.0.0/16) con publica-20 (10.20.1.0/24) y privada-20 (10.20.2.0/24). web-20 10.20.1.74 y bd-20 10.20.2.106. La subred privada solo tiene ruta local.",
+    "groups": "Entrada web HTTP y HTTPS permitida en el grupo de seguridad. SSH limitado a orígenes autorizados. En bd-20, UFW permite TCP 22 y 5432 desde 10.20.1.74.",
+    "hardening": "OpenSSH sin contraseña ni inicio directo de root. admin20 autentica con ED25519 y TOTP. dev20 y audit20 tienen comandos sudo delimitados y auditd registra intentos.",
+    "availability": "Las instancias están en us-east-1a y la base no tiene IPv4 pública. EBS y restauración de prueba aportan recuperación. La arquitectura no tiene redundancia entre zonas.",
+    "backup": "El respaldo PostgreSQL se escribe en EBS con LUKS y se restauró en una base separada. La instantánea del volumen se completó. Cron quedó programado a las 02:15 UTC. Su primera ejecución automática sigue por confirmar."
+  },
+  "milestones": [
+    {
+      "id": "H1",
+      "title": "Diseño y despliegue inicial",
+      "date": "2026-11-29",
+      "goal": "Inventario operativo y PostgreSQL privado"
+    },
+    {
+      "id": "H2",
+      "title": "Seguridad y continuidad",
+      "date": "2026-12-07",
+      "goal": "MFA, roles, evidencias de red y restauración"
+    },
+    {
+      "id": "H3",
+      "title": "Gestión y entrega",
+      "date": "2026-12-07",
+      "goal": "Gestión publicada e informe técnico preparado para defensa"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Definir el caso y la ficha",
+      "milestone": "H1",
+      "owner": "Nicolas Tapia",
+      "role": "Desarrollo",
+      "start": "2026-11-26",
+      "end": "2026-11-26",
+      "dependency": "",
+      "state": "Completada",
+      "notes": ""
+    },
+    {
+      "id": "T2",
+      "title": "Configurar VPC y ambas instancias",
+      "milestone": "H1",
+      "owner": "Nicolas Tapia",
+      "role": "Administración",
+      "start": "2026-11-26",
+      "end": "2026-11-29",
+      "dependency": "T1",
+      "state": "Completada",
+      "notes": ""
+    },
+    {
+      "id": "T3",
+      "title": "Desplegar inventario y verificar persistencia",
+      "milestone": "H1",
+      "owner": "Nicolas Tapia",
+      "role": "Desarrollo",
+      "start": "2026-11-28",
+      "end": "2026-12-07",
+      "dependency": "T2",
+      "state": "Completada",
+      "notes": ""
+    },
+    {
+      "id": "T4",
+      "title": "Recuperar y comprobar el acceso SSH",
+      "milestone": "H2",
+      "owner": "Nicolas Tapia",
+      "role": "Administración",
+      "start": "2026-12-03",
+      "end": "2026-12-03",
+      "dependency": "T2",
+      "state": "Completada",
+      "notes": ""
+    },
+    {
+      "id": "T5",
+      "title": "Instalar MFA administrativo y probarlo",
+      "milestone": "H2",
+      "owner": "Nicolas Tapia",
+      "role": "Administración",
+      "start": "2026-12-03",
+      "end": "2026-12-03",
+      "dependency": "T4",
+      "state": "Completada",
+      "notes": ""
+    },
+    {
+      "id": "T6",
+      "title": "Probar permisos y auditoría de comandos",
+      "milestone": "H2",
+      "owner": "Nicolas Tapia",
+      "role": "Auditoría",
+      "start": "2026-12-07",
+      "end": "2026-12-07",
+      "dependency": "T5",
+      "state": "Completada",
+      "notes": ""
+    },
+    {
+      "id": "T7",
+      "title": "Probar LUKS, respaldo y restauración",
+      "milestone": "H2",
+      "owner": "Nicolas Tapia",
+      "role": "Administración",
+      "start": "2026-12-03",
+      "end": "2026-12-07",
+      "dependency": "T3",
+      "state": "Completada",
+      "notes": ""
+    },
+    {
+      "id": "T8",
+      "title": "Registrar y publicar los resultados de pruebas",
+      "milestone": "H3",
+      "owner": "Nicolas Tapia",
+      "role": "Auditoría",
+      "start": "2026-12-07",
+      "end": "2026-12-07",
+      "dependency": "T6",
+      "state": "Completada",
+      "notes": ""
+    },
+    {
+      "id": "T9",
+      "title": "Cerrar evidencia exterior y respaldo automático",
+      "milestone": "H3",
+      "owner": "Nicolas Tapia",
+      "role": "Auditoría",
+      "start": "2026-12-07",
+      "end": "2026-12-07",
+      "dependency": "T7",
+      "state": "En curso",
+      "notes": "Fecha referencial de revisión. Ejecución o cierre por verificar."
+    },
+    {
+      "id": "T10",
+      "title": "Ensayar edición y regeneración del informe",
+      "milestone": "H3",
+      "owner": "Nicolas Tapia",
+      "role": "Desarrollo",
+      "start": "2026-12-07",
+      "end": "2026-12-07",
+      "dependency": "T8",
+      "state": "En curso",
+      "notes": "Fecha referencial de revisión. Ejecución o cierre por verificar."
+    }
+  ],
+  "features": [
+    {
+      "id": "F1",
+      "title": "Movimientos de spools",
+      "description": "Recepciones, traslados y entregas se asocian a una pieza identificada."
+    },
+    {
+      "id": "F2",
+      "title": "Historial por código",
+      "description": "Consulta del historial y la ubicación registrada más reciente."
+    },
+    {
+      "id": "F3",
+      "title": "Persistencia relacional",
+      "description": "Las tablas spools y movimientos se relacionan con una clave foránea."
+    },
+    {
+      "id": "F4",
+      "title": "Base de datos privada",
+      "description": "PostgreSQL recibe tráfico de la aplicación desde la red privada."
+    }
+  ],
+  "requirements": [
     {
       "id": "RF-01",
-      "descripcion": "Registrar la recepción, el traslado o la entrega de un spool.",
-      "estado": "en verificación",
-      "observacion": "Se registró un traslado de prueba. Falta evidencia específica de recepción y entrega."
+      "code": "RF-01",
+      "title": "Registrar movimiento",
+      "scope": "Funcionalidad",
+      "description": "Registrar la recepción, el traslado o la entrega de un spool.",
+      "state": "En verificación",
+      "notes": "Se registró un traslado de prueba. Falta evidencia específica de recepción y entrega."
     },
     {
       "id": "RF-02",
-      "descripcion": "Consultar por código el historial de movimientos y la última ubicación registrada de un spool.",
-      "estado": "verificado",
-      "observacion": "La consulta de SP-003 mostró su historial y la ubicación registrada en Ovalle."
+      "code": "RF-02",
+      "title": "Consultar historial",
+      "scope": "Funcionalidad",
+      "description": "Consultar por código el historial de movimientos y la última ubicación registrada de un spool.",
+      "state": "Verificado",
+      "notes": "La consulta de SP-003 mostró su historial y la ubicación registrada en Ovalle."
+    },
+    {
+      "id": "RF-03",
+      "code": "RF-03",
+      "title": "Consultar última ubicación",
+      "scope": "Funcionalidad",
+      "description": "Mostrar el destino del movimiento más reciente para el spool consultado.",
+      "state": "Verificado",
+      "notes": "SP-003 mostró Ovalle."
+    },
+    {
+      "id": "RF-04",
+      "code": "RF-04",
+      "title": "Relacionar pieza y movimiento",
+      "scope": "Funcionalidad",
+      "description": "Registrar movimientos asociados a un spool existente.",
+      "state": "Verificado",
+      "notes": "La consulta de restauración relacionó spools y movimientos."
+    },
+    {
+      "id": "RNF-01",
+      "code": "RNF-01",
+      "title": "Aislar PostgreSQL",
+      "scope": "Seguridad",
+      "description": "La base se aloja en una subred privada y se conecta desde el servidor web.",
+      "state": "En verificación",
+      "notes": "La evidencia exterior de P2 se mantiene pendiente."
+    },
+    {
+      "id": "RNF-02",
+      "code": "RNF-02",
+      "title": "Proteger accesos y conexiones",
+      "scope": "Seguridad",
+      "description": "Exigir MFA para administración, limitar sudo y cifrar el enlace a PostgreSQL.",
+      "state": "Verificado",
+      "notes": "Pruebas P3, P5, P6 y P7."
+    },
+    {
+      "id": "RNF-03",
+      "code": "RNF-03",
+      "title": "Recuperar registros de inventario",
+      "scope": "Disponibilidad",
+      "description": "Poder restaurar un respaldo de PostgreSQL en una base separada.",
+      "state": "Verificado",
+      "notes": "Restauración del traslado de SP-003. El cron sigue por verificar."
+    },
+    {
+      "id": "RNF-04",
+      "code": "RNF-04",
+      "title": "Medir tiempo de consulta",
+      "scope": "Rendimiento",
+      "description": "Medir el tiempo de respuesta del historial en condiciones documentadas.",
+      "state": "Pendiente",
+      "notes": "La comprobación HTTP de 10 segundos verifica acceso; falta medir y fijar un objetivo de rendimiento."
     }
   ],
-  "pruebas": [
+  "providers": [
+    {
+      "id": "AWS",
+      "title": "AWS",
+      "service": "EC2, VPC, Security Groups y EBS",
+      "cost": "US$20,83 al mes (estimación previa)",
+      "source": "https://calculator.aws/",
+      "security": "Security Groups, aislamiento en VPC y controles de host.",
+      "availability": "Servicios regionales y zonas de disponibilidad. El laboratorio usa una zona.",
+      "benefits": "Plataforma de la evaluación y control directo de la red e instancias.",
+      "limits": "Cálculo preliminar para instancias pequeñas y almacenamiento. Revisar uso, región y exclusiones antes de usar como presupuesto.",
+      "risks": "Una zona en el despliegue real, IP pública dinámica y dependencia de la sesión de laboratorio."
+    },
+    {
+      "id": "Azure",
+      "title": "Microsoft Azure",
+      "service": "Azure Virtual Machines, Virtual Network, NSG y Managed Disks",
+      "cost": "US$21,69 al mes (estimación previa)",
+      "source": "https://azure.microsoft.com/pricing/calculator/",
+      "security": "NSG, subred privada y controles de host comparables.",
+      "availability": "Zonas de disponibilidad según región y SKU.",
+      "benefits": "Servicios equivalentes para reproducir el diseño.",
+      "limits": "Comparación de referencia. Requiere confirmar región, horas, discos y exclusiones en la calculadora.",
+      "risks": "Variación de precios por zona y costo de trasladar o reconstruir el laboratorio."
+    }
+  ],
+  "controls": [
+    {
+      "id": "SA-11",
+      "code": "SA-11",
+      "title": "Pruebas del desarrollador",
+      "layer": "Aplicación",
+      "component": "Inventario PHP",
+      "requirement": "RF-02",
+      "state": "Validado",
+      "risk": "Regresiones de consulta",
+      "reason": "Prueba HTTP y visualización del historial."
+    },
+    {
+      "id": "SC-7",
+      "code": "SC-7",
+      "title": "Protección de límites de red",
+      "layer": "Red",
+      "component": "Subred privada y UFW",
+      "requirement": "RNF-01",
+      "state": "Validado",
+      "risk": "Exposición de PostgreSQL",
+      "reason": "Se verifica ausencia de IP pública, ruta local y bloqueo de salida directa."
+    },
+    {
+      "id": "SC-8",
+      "code": "SC-8",
+      "title": "Protección de la transmisión",
+      "layer": "Red",
+      "component": "Web a PostgreSQL",
+      "requirement": "RNF-02",
+      "state": "Validado",
+      "risk": "Lectura de datos en tránsito",
+      "reason": "La sesión de prueba negocia TLS 1.3."
+    },
+    {
+      "id": "IA-2(1)",
+      "code": "IA-2(1)",
+      "title": "MFA para cuentas privilegiadas",
+      "layer": "Identidad",
+      "component": "SSH admin20",
+      "requirement": "RNF-02",
+      "state": "Validado",
+      "risk": "Acceso con una llave comprometida",
+      "reason": "Se exige llave y código TOTP."
+    },
+    {
+      "id": "AC-6",
+      "code": "AC-6",
+      "title": "Mínimo privilegio",
+      "layer": "Identidad",
+      "component": "sudoers de ambos hosts",
+      "requirement": "RNF-02",
+      "state": "Validado",
+      "risk": "Elevación de privilegios innecesaria",
+      "reason": "Se limita sudo a consultas autorizadas."
+    },
+    {
+      "id": "AU-12",
+      "code": "AU-12",
+      "title": "Generación de registros de auditoría",
+      "layer": "Identidad",
+      "component": "auditd y eventos USER_CMD",
+      "requirement": "RNF-02",
+      "state": "Validado",
+      "risk": "Falta de trazabilidad",
+      "reason": "Se registran consultas permitidas e intentos denegados."
+    },
+    {
+      "id": "SC-28",
+      "code": "SC-28",
+      "title": "Protección de información en reposo",
+      "layer": "Aplicación",
+      "component": "LUKS del volumen de respaldo",
+      "requirement": "RNF-03",
+      "state": "Validado",
+      "risk": "Lectura de respaldos fuera del sistema",
+      "reason": "El volumen permanece cifrado al cerrar LUKS."
+    },
+    {
+      "id": "CP-9",
+      "code": "CP-9",
+      "title": "Respaldo del sistema",
+      "layer": "Proveedor",
+      "component": "EBS y respaldos PostgreSQL",
+      "requirement": "RNF-03",
+      "state": "Validado",
+      "risk": "Pérdida de registros",
+      "reason": "Se comprobó el respaldo manual y la instantánea de EBS."
+    },
+    {
+      "id": "CP-10",
+      "code": "CP-10",
+      "title": "Recuperación y reconstitución",
+      "layer": "Aplicación",
+      "component": "Restauración PostgreSQL",
+      "requirement": "RNF-03",
+      "state": "Validado",
+      "risk": "Imposibilidad de recuperar el inventario",
+      "reason": "Se restauró en una base separada y se consultó el registro de prueba."
+    }
+  ],
+  "log": [],
+  "evidence": [],
+  "tests": [
     {
       "id": "P1",
-      "titulo": "Inventario público y persistencia",
-      "fecha": "2026-12-07",
-      "servidor": "web-20",
-      "procedimiento": "Consultar el historial de SP-003 desde un cliente externo por HTTP y comprobar un movimiento previamente registrado.",
-      "observado": "HTTP 200 y el historial muestra el traslado de SP-003 a Ovalle, registrado el 3 de diciembre.",
-      "evidencia": "Respuesta HTTP de curl y captura del inventario en el navegador.",
-      "controles": [
-        "SA-11"
-      ],
-      "estado": "Verificada",
-      "esperado": "El sitio responde HTTP 200 y el historial muestra el traslado de SP-003."
+      "code": "P1",
+      "title": "Inventario público y persistencia",
+      "date": "2026-12-07",
+      "host": "web-20",
+      "objective": "Inventario público y persistencia",
+      "expected": "El sitio responde HTTP 200 y el historial muestra el traslado de SP-003.",
+      "command": "Consultar el historial de SP-003 desde un cliente externo por HTTP y comprobar un movimiento previamente registrado.",
+      "actual": "HTTP 200 y el historial muestra el traslado de SP-003 a Ovalle, registrado el 3 de diciembre.",
+      "state": "Parcial",
+      "control": "SA-11",
+      "evidenceNote": "Respuesta HTTP de curl y captura del inventario en el navegador. Controles asociados: SA-11."
     },
     {
       "id": "P2",
-      "titulo": "Aislamiento exterior de PostgreSQL",
-      "fecha": "2026-12-07",
-      "servidor": "bd-20",
-      "procedimiento": "Revisar Redes en EC2 y la asociación de la subred privada. Documentar la prueba exterior según el criterio del docente.",
-      "observado": "EC2 muestra que bd-20 carece de IPv4 pública y pertenece a privada-20. Falta acordar con el docente la evidencia exterior solicitada.",
-      "evidencia": "Detalles de red de EC2 y asociación de la subred en VPC.",
-      "controles": [
-        "SC-7"
-      ],
-      "estado": "Parcial",
-      "esperado": "La base carece de IP pública y la prueba exterior satisface el criterio de la pauta."
+      "code": "P2",
+      "title": "Aislamiento exterior de PostgreSQL",
+      "date": "2026-12-07",
+      "host": "bd-20",
+      "objective": "Aislamiento exterior de PostgreSQL",
+      "expected": "La base carece de IP pública y la prueba exterior satisface el criterio de la pauta.",
+      "command": "Revisar Redes en EC2 y la asociación de la subred privada. Documentar la prueba exterior según el criterio del docente.",
+      "actual": "EC2 muestra que bd-20 carece de IPv4 pública y pertenece a privada-20. Falta acordar con el docente la evidencia exterior solicitada.",
+      "state": "Parcial",
+      "control": "SC-7",
+      "evidenceNote": "Detalles de red de EC2 y asociación de la subred en VPC. Controles asociados: SC-7."
     },
     {
       "id": "P3",
-      "titulo": "Conexión cifrada a PostgreSQL",
-      "fecha": "2026-12-07",
-      "servidor": "web-20 → bd-20",
-      "procedimiento": "Ejecutar una consulta SQL de solo lectura desde web-20 con el rol del inventario y verificar la propia sesión en pg_stat_ssl.",
-      "observado": "Base ti3062_20, rol inventario_app20, origen 10.20.1.74 y TLS 1.3 activo.",
-      "evidencia": "Salida de la consulta con base, rol, origen y versión TLS.",
-      "controles": [
-        "SC-8"
-      ],
-      "estado": "Verificada",
-      "esperado": "Coinciden la base, el rol y la IP del servidor web, con TLS activo."
+      "code": "P3",
+      "title": "Conexión cifrada a PostgreSQL",
+      "date": "2026-12-07",
+      "host": "web-20 → bd-20",
+      "objective": "Conexión cifrada a PostgreSQL",
+      "expected": "Coinciden la base, el rol y la IP del servidor web, con TLS activo.",
+      "command": "Ejecutar una consulta SQL de solo lectura desde web-20 con el rol del inventario y verificar la propia sesión en pg_stat_ssl.",
+      "actual": "Base ti3062_20, rol inventario_app20, origen 10.20.1.74 y TLS 1.3 activo.",
+      "state": "Parcial",
+      "control": "SC-8",
+      "evidenceNote": "Salida de la consulta con base, rol, origen y versión TLS. Controles asociados: SC-8."
     },
     {
       "id": "P4",
-      "titulo": "Salida directa a Internet desde la subred privada",
-      "fecha": "2026-12-07",
-      "servidor": "bd-20",
-      "procedimiento": "Probar HTTPS directo sin proxy y revisar la tabla de rutas de la subred de bd-20.",
-      "observado": "curl devolvió código 28 al conectar a www.iana.org:443. La subred privada tiene una sola ruta local 10.20.0.0/16 y carece de ruta por defecto.",
-      "evidencia": "Salida del timeout, rutas y asociación de privada-20 en AWS.",
-      "controles": [
-        "SC-7"
-      ],
-      "estado": "Verificada",
-      "esperado": "El intento HTTPS expira y la subred privada carece de ruta de salida a Internet."
+      "code": "P4",
+      "title": "Salida directa a Internet desde la subred privada",
+      "date": "2026-12-07",
+      "host": "bd-20",
+      "objective": "Salida directa a Internet desde la subred privada",
+      "expected": "El intento HTTPS expira y la subred privada carece de ruta de salida a Internet.",
+      "command": "Probar HTTPS directo sin proxy y revisar la tabla de rutas de la subred de bd-20.",
+      "actual": "curl devolvió código 28 al conectar a www.iana.org:443. La subred privada tiene una sola ruta local 10.20.0.0/16 y carece de ruta por defecto.",
+      "state": "Parcial",
+      "control": "SC-7",
+      "evidenceNote": "Salida del timeout, rutas y asociación de privada-20 en AWS. Controles asociados: SC-7."
     },
     {
       "id": "P5",
-      "titulo": "SSH sin acceso root ni autenticación por contraseña",
-      "fecha": "2026-12-03",
-      "servidor": "web-20 y bd-20",
-      "procedimiento": "Verificar sshd -T y probar el acceso de root con llave y de ubuntu solo con el método contraseña.",
-      "observado": "Ambos servidores muestran PermitRootLogin no y PasswordAuthentication no. Rechazaron los intentos y ofrecieron llave pública.",
-      "evidencia": "Configuración efectiva y cuatro resultados de PowerShell.",
-      "controles": [
-        "IA-2",
-        "AC-6"
-      ],
-      "estado": "Verificada",
-      "esperado": "Ambos servidores rechazan el acceso directo de root y no ofrecen contraseña."
+      "code": "P5",
+      "title": "SSH sin acceso root ni autenticación por contraseña",
+      "date": "2026-12-03",
+      "host": "web-20 y bd-20",
+      "objective": "SSH sin acceso root ni autenticación por contraseña",
+      "expected": "Ambos servidores rechazan el acceso directo de root y no ofrecen contraseña.",
+      "command": "Verificar sshd -T y probar el acceso de root con llave y de ubuntu solo con el método contraseña.",
+      "actual": "Ambos servidores muestran PermitRootLogin no y PasswordAuthentication no. Rechazaron los intentos y ofrecieron llave pública.",
+      "state": "Parcial",
+      "control": "AC-6",
+      "evidenceNote": "Configuración efectiva y cuatro resultados de PowerShell. Controles asociados: IA-2, AC-6."
     },
     {
       "id": "P6",
-      "titulo": "MFA de la cuenta administrativa",
-      "fecha": "2026-12-03",
-      "servidor": "web-20 y bd-20",
-      "procedimiento": "Entrar como admin20 con llave ED25519 y TOTP. Repetir ofreciendo solo llave pública.",
-      "observado": "El acceso se completó con ambos factores y fue rechazado sin TOTP en los dos servidores.",
-      "evidencia": "Resultados de acceso y rechazo sin códigos ni secretos.",
-      "controles": [
-        "IA-2"
-      ],
-      "estado": "Verificada",
-      "esperado": "Ambos servidores aceptan llave más TOTP y rechazan la llave sola."
+      "code": "P6",
+      "title": "MFA de la cuenta administrativa",
+      "date": "2026-12-03",
+      "host": "web-20 y bd-20",
+      "objective": "MFA de la cuenta administrativa",
+      "expected": "Ambos servidores aceptan llave más TOTP y rechazan la llave sola.",
+      "command": "Entrar como admin20 con llave ED25519 y TOTP. Repetir ofreciendo solo llave pública.",
+      "actual": "El acceso se completó con ambos factores y fue rechazado sin TOTP en los dos servidores.",
+      "state": "Parcial",
+      "control": "IA-2(1)",
+      "evidenceNote": "Resultados de acceso y rechazo sin códigos ni secretos. Controles asociados: IA-2."
     },
     {
       "id": "P7",
-      "titulo": "Privilegios restringidos y auditoría",
-      "fecha": "2026-12-07",
-      "servidor": "web-20 y bd-20",
-      "procedimiento": "Como dev20, consultar el servicio autorizado e intentar sudo /usr/bin/id. Consultar USER_CMD y comprobar las consultas de audit20.",
-      "observado": "dev20 consultó Nginx y PostgreSQL en sus respectivos hosts. El intento de ejecutar id como root fue denegado. auditd registró res=success y res=failed. audit20 consultó auditd y UFW en ambos hosts.",
-      "evidencia": "Validación de sudoers, eventos USER_CMD y consultas de audit20.",
-      "controles": [
-        "AC-6",
-        "AU-12"
-      ],
-      "estado": "Verificada",
-      "esperado": "Se permite la consulta prevista, se deniega id como root y se registran ambos eventos."
+      "code": "P7",
+      "title": "Privilegios restringidos y auditoría",
+      "date": "2026-12-07",
+      "host": "web-20 y bd-20",
+      "objective": "Privilegios restringidos y auditoría",
+      "expected": "Se permite la consulta prevista, se deniega id como root y se registran ambos eventos.",
+      "command": "Como dev20, consultar el servicio autorizado e intentar sudo /usr/bin/id. Consultar USER_CMD y comprobar las consultas de audit20.",
+      "actual": "dev20 consultó Nginx y PostgreSQL en sus respectivos hosts. El intento de ejecutar id como root fue denegado. auditd registró res=success y res=failed. audit20 consultó auditd y UFW en ambos hosts.",
+      "state": "Parcial",
+      "control": "AC-6",
+      "evidenceNote": "Validación de sudoers, eventos USER_CMD y consultas de audit20. Controles asociados: AC-6, AU-12."
     },
     {
       "id": "P8",
-      "titulo": "Cierre y reapertura del volumen cifrado",
-      "fecha": "2026-12-07",
-      "servidor": "bd-20",
-      "procedimiento": "Identificar el EBS por su serie, desmontar /respaldos, cerrar LUKS y verificar su estado. Abrirlo y volver a montar.",
-      "observado": "Con el contenedor cerrado, el disco aparece como crypto_LUKS y no existe el dispositivo descifrado. Se reabrió y se montó en ext4 con rw.",
-      "evidencia": "Salida de lsblk, cryptsetup y findmnt.",
-      "controles": [
-        "SC-28"
-      ],
-      "estado": "Verificada",
-      "esperado": "El volumen cerrado no presenta dispositivo descifrado y vuelve a quedar montado después de abrirse."
+      "code": "P8",
+      "title": "Cierre y reapertura del volumen cifrado",
+      "date": "2026-12-07",
+      "host": "bd-20",
+      "objective": "Cierre y reapertura del volumen cifrado",
+      "expected": "El volumen cerrado no presenta dispositivo descifrado y vuelve a quedar montado después de abrirse.",
+      "command": "Identificar el EBS por su serie, desmontar /respaldos, cerrar LUKS y verificar su estado. Abrirlo y volver a montar.",
+      "actual": "Con el contenedor cerrado, el disco aparece como crypto_LUKS y no existe el dispositivo descifrado. Se reabrió y se montó en ext4 con rw.",
+      "state": "Parcial",
+      "control": "SC-28",
+      "evidenceNote": "Salida de lsblk, cryptsetup y findmnt. Controles asociados: SC-28."
     },
     {
       "id": "P9",
-      "titulo": "Respaldo y restauración de PostgreSQL",
-      "fecha": "2026-12-03",
-      "servidor": "bd-20",
-      "procedimiento": "Crear un pg_dump en el volumen LUKS, restaurarlo en una base separada y consultar SP-003.",
-      "observado": "La restauración de prueba devolvió el traslado a Ovalle. La instantánea del volumen de respaldos llegó al 100 %. El 7 de diciembre se generó otro respaldo manual. Cron está configurado a las 02:15 UTC y su primera ejecución sigue pendiente de comprobar.",
-      "evidencia": "Salida del respaldo y la consulta restaurada, estado EBS y configuración de cron.",
-      "controles": [
-        "CP-9",
-        "CP-10"
-      ],
-      "estado": "Restauración verificada",
-      "esperado": "El archivo se restaura en otra base y conserva el movimiento de prueba."
+      "code": "P9",
+      "title": "Respaldo y restauración de PostgreSQL",
+      "date": "2026-12-03",
+      "host": "bd-20",
+      "objective": "Respaldo y restauración de PostgreSQL",
+      "expected": "El archivo se restaura en otra base y conserva el movimiento de prueba.",
+      "command": "Crear un pg_dump en el volumen LUKS, restaurarlo en una base separada y consultar SP-003.",
+      "actual": "La restauración de prueba devolvió el traslado a Ovalle. La instantánea del volumen de respaldos llegó al 100 %. El 7 de diciembre se generó otro respaldo manual. Cron está configurado a las 02:15 UTC y su primera ejecución sigue pendiente de comprobar.",
+      "state": "Parcial",
+      "control": "CP-10",
+      "evidenceNote": "Salida del respaldo y la consulta restaurada, estado EBS y configuración de cron. Controles asociados: CP-9, CP-10."
+    }
+  ],
+  "findings": [
+    {
+      "id": "HAL-01",
+      "title": "IP del hotspot variable",
+      "class": "Desviación",
+      "test": "P5",
+      "requirement": "RNF-02",
+      "control": "SC-7",
+      "description": "Al cambiar la IP pública de administración, el acceso directo dejó de responder.",
+      "correction": "Se probó la instancia de rescate como salto con acceso de origen limitado."
+    },
+    {
+      "id": "HAL-02",
+      "title": "Prueba exterior de PostgreSQL",
+      "class": "Riesgo",
+      "test": "P2",
+      "requirement": "RNF-01",
+      "control": "SC-7",
+      "description": "La consola demuestra que bd-20 está en la subred privada y carece de IPv4 pública. Falta validar el tipo de evidencia exterior esperado.",
+      "correction": "Acordar con el docente cómo documentar una instancia sin dirección pública."
+    },
+    {
+      "id": "HAL-03",
+      "title": "Volumen desmontado tras arranque",
+      "class": "Riesgo",
+      "test": "P9",
+      "requirement": "RNF-03",
+      "control": "CP-9",
+      "description": "Después de iniciar el laboratorio, cron estaba activo pero el volumen LUKS no estaba montado.",
+      "correction": "Reabrir y montar el volumen. Comprobar la ejecución automática en el diario."
+    }
+  ],
+  "cia": [
+    {
+      "id": "CIA-C",
+      "title": "Confidencialidad",
+      "control": "SC-8",
+      "description": "TLS protege el tránsito web a PostgreSQL. LUKS protege los respaldos guardados."
+    },
+    {
+      "id": "CIA-I",
+      "title": "Integridad",
+      "control": "AC-6",
+      "description": "Los privilegios por rol limitan cambios administrativos. La relación entre pieza y movimiento conserva la referencia de los registros."
+    },
+    {
+      "id": "CIA-D",
+      "title": "Disponibilidad",
+      "control": "CP-10",
+      "description": "La restauración recuperó un registro en una base de prueba. Se mantiene dependencia de una sola zona."
+    }
+  ],
+  "risks": [
+    {
+      "id": "RIES-01",
+      "title": "Falla de la zona de disponibilidad",
+      "level": "Alto",
+      "impact": "Interrupción de web y base si falla la zona.",
+      "response": "Evaluar recuperación con copias y despliegue en otra zona."
+    },
+    {
+      "id": "RIES-02",
+      "title": "Volumen de respaldos cerrado tras arranque",
+      "level": "Medio",
+      "impact": "El trabajo programado no puede escribir hasta que se monte LUKS.",
+      "response": "Agregar alerta de montaje ausente y comprobar el diario."
+    },
+    {
+      "id": "RIES-03",
+      "title": "Dirección pública dinámica",
+      "level": "Medio",
+      "impact": "El acceso administrativo directo y el enlace al inventario pueden caducar.",
+      "response": "Verificar IP y disponer del salto de rescate."
+    }
+  ],
+  "governance": [
+    {
+      "id": "G1",
+      "title": "Identidad",
+      "control": "IA-2(1)",
+      "description": "Cuenta administrativa con ED25519 y TOTP."
+    },
+    {
+      "id": "G2",
+      "title": "Acceso",
+      "control": "AC-6",
+      "description": "Desarrollo y auditoría tienen consultas permitidas por separado."
+    },
+    {
+      "id": "G3",
+      "title": "Monitoreo",
+      "control": "AU-12",
+      "description": "auditd conserva resultados de los comandos de prueba."
+    },
+    {
+      "id": "G4",
+      "title": "Continuidad",
+      "control": "CP-10",
+      "description": "Procedimiento de recuperación ensayado sobre una base de prueba."
+    },
+    {
+      "id": "G5",
+      "title": "Respaldo",
+      "control": "CP-9",
+      "description": "Volumen LUKS, copia EBS y cron por verificar."
+    }
+  ],
+  "improvements": [
+    {
+      "id": "M1",
+      "title": "Detectar fallas del respaldo diario",
+      "control": "CP-9",
+      "finding": "HAL-03",
+      "reason": "Reducir el tiempo sin copia tras el reinicio."
+    },
+    {
+      "id": "M2",
+      "title": "Evaluar recuperación en otra zona",
+      "control": "CP-10",
+      "reason": "Reducir la dependencia operativa de una sola zona de disponibilidad."
+    },
+    {
+      "id": "M3",
+      "title": "Documentar la vía de rescate",
+      "control": "SC-7",
+      "finding": "HAL-01",
+      "reason": "Recuperar la administración sin ampliar los orígenes SSH de forma permanente."
     }
   ]
 }
